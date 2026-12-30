@@ -38,7 +38,8 @@ input { flex:1; min-width:0; font-size:18px; padding:8px 14px; border-radius:6px
 /* スマホのキーボードが出ている間: 残りの画面に図と入力欄を収める */
 .typing main { position:fixed; top:0; left:0; width:100%; min-width:0; height:var(--vv-height); transform:translateY(var(--vv-top)); padding:8px; }
 .typing #play { height:100%; display:flex; flex-direction:column; justify-content:center; }
-.typing nav { display:none; }
+.typing nav { flex:none; margin-bottom:8px; gap:10px; }
+.typing nav button { width:30px; height:30px; font-size:14px; }
 .typing #lead { margin-bottom:6px; }
 .typing.tight #lead { display:none; }
 .typing #slide { flex:0 1 auto; min-height:0; max-height:calc((100vw - 16px) * 9 / 16); height:100%; aspect-ratio:auto; object-fit:contain; background:none; }
