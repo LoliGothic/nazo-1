@@ -1,0 +1,7 @@
+# 元のスライド(アプリの動作には不要)
+*.pptx
+
+.DS_Store
+
+# 答えの控え
+answers.local.txt
