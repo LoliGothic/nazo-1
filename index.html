@@ -180,17 +180,45 @@ $("restart").hidden = !found.length;
 $("restart").onclick = $("reset").onclick = () => { found = []; save(); openQuestion(0); };
 
 // スマホのキーボードで画面が狭くなったら、見えている範囲に合わせて並べ直す
+// 入力欄に触れた時点で高さを予測して先に並べ替え、キーボードが出る途中のかくつきを防ぐ
 const vv = window.visualViewport;
+const VIEW_KEY = "nazo1-view-ratio";   // キーボード表示中に見えている高さの割合(前回の実測値)
+let viewRatio = 0.5, expecting = false, expectTimer;
+try { const r = parseFloat(localStorage.getItem(VIEW_KEY)); if (r > 0.2 && r < 0.9) viewRatio = r; } catch {}
+
 function fitKeyboard() {
-  const open = vv.scale < 1.05 && document.documentElement.clientHeight - vv.height > 120 && !$("play").hidden && !$("form").hidden;
-  const root = document.documentElement, was = root.classList.contains("typing");
-  root.style.setProperty("--vv-height", vv.height + "px");
+  const root = document.documentElement, full = root.clientHeight, was = root.classList.contains("typing");
+  const shown = vv.scale < 1.05 && full - vv.height > 120;
+  const open = (shown || expecting) && !$("play").hidden && !$("form").hidden;
+  const height = expecting ? Math.min(vv.height, full * viewRatio) : vv.height;
+  root.style.setProperty("--vv-height", height + "px");
   root.style.setProperty("--vv-top", vv.offsetTop + "px");
   root.classList.toggle("typing", open);
-  root.classList.toggle("tight", vv.height < 260);
+  root.classList.toggle("tight", height < 260);
   if (was && !open) window.scrollTo(0, 0);
+  return shown;
 }
-if (vv) for (const type of ["resize", "scroll"]) vv.addEventListener(type, fitKeyboard);
+function stopExpecting() {
+  if (!expecting) return;
+  clearTimeout(expectTimer);
+  expecting = false;
+  if (fitKeyboard()) {
+    viewRatio = vv.height / document.documentElement.clientHeight;
+    try { localStorage.setItem(VIEW_KEY, viewRatio.toFixed(3)); } catch {}
+  }
+}
+if (vv) {
+  for (const type of ["resize", "scroll"]) vv.addEventListener(type, fitKeyboard);
+  $("answer").addEventListener("focus", () => {
+    if (!matchMedia("(pointer:coarse)").matches || document.documentElement.classList.contains("typing")) return;
+    expecting = true;
+    fitKeyboard();
+    expectTimer = setTimeout(stopExpecting, 800);   // キーボードが出なければ元に戻る
+  });
+}
+
+// 全問の画像を先に読み込んでおく
+const preloaded = QUESTIONS.map(q => { const im = new Image(); im.src = q.image; im.decode().catch(() => {}); return im; });
 
 document.title = TITLE;
 $("endTitle").textContent = ENDING.title;
