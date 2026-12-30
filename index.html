@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-visual">
 <title>読みかけの本</title>
 <style>
 :root { --bg:#3b2a20; --ink:#f4efe2; --dim:#cbbfa9; --line:#806a59; --red:#b52229; --blue:#23528f; --ok:#e6c667; }
@@ -35,6 +35,15 @@ input { flex:1; min-width:0; font-size:18px; padding:8px 14px; border-radius:6px
 .solved { text-align:center; margin-top:18px; }
 .answers { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap:12px; width:min(100%, 640px); }
 .answers img { display:block; width:100%; border-radius:3px; }
+/* スマホのキーボードが出ている間: 残りの画面に図と入力欄を収める */
+.typing main { position:fixed; top:0; left:0; width:100%; min-width:0; height:var(--vv-height); transform:translateY(var(--vv-top)); padding:8px; }
+.typing #play { height:100%; display:flex; flex-direction:column; justify-content:center; }
+.typing nav { display:none; }
+.typing #lead { margin-bottom:6px; }
+.typing.tight #lead { display:none; }
+.typing #slide { flex:0 1 auto; min-height:0; max-height:calc((100vw - 16px) * 9 / 16); height:100%; aspect-ratio:auto; object-fit:contain; background:none; }
+.typing form { flex:none; width:100%; margin-top:8px; }
+.typing #msg { flex:none; margin:4px 0 0; }
 @media (prefers-reduced-motion:no-preference) {
   .shake { animation:shake .35s; }
   .enter { animation:enter .35s ease-out; }
@@ -94,6 +103,7 @@ function renderState() {
   const done = current < found.length;
   $("form").hidden = done;
   $("solved").hidden = !done;
+  if (vv) fitKeyboard();
   $("next").textContent = current + 1 < total ? "次の問題へ" : "本の外へ";
   document.querySelector("nav").replaceChildren(...QUESTIONS.map((_, i) => {
     const b = document.createElement("button");
@@ -167,6 +177,19 @@ $("begin").onclick = () => openQuestion(Math.min(found.length, total - 1));
 $("review").onclick = () => openQuestion(0);
 $("restart").hidden = !found.length;
 $("restart").onclick = $("reset").onclick = () => { found = []; save(); openQuestion(0); };
+
+// スマホのキーボードで画面が狭くなったら、見えている範囲に合わせて並べ直す
+const vv = window.visualViewport;
+function fitKeyboard() {
+  const open = vv.scale < 1.05 && document.documentElement.clientHeight - vv.height > 120 && !$("play").hidden && !$("form").hidden;
+  const root = document.documentElement, was = root.classList.contains("typing");
+  root.style.setProperty("--vv-height", vv.height + "px");
+  root.style.setProperty("--vv-top", vv.offsetTop + "px");
+  root.classList.toggle("typing", open);
+  root.classList.toggle("tight", vv.height < 260);
+  if (was && !open) window.scrollTo(0, 0);
+}
+if (vv) for (const type of ["resize", "scroll"]) vv.addEventListener(type, fitKeyboard);
 
 document.title = TITLE;
 $("endTitle").textContent = ENDING.title;
